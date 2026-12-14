@@ -40,9 +40,11 @@ function OfferPage() {
   return (
     <AppShell title={producer.name} back={() => router.history.back()}>
       <section className="flex items-center gap-4">
-        <TrustRing name={producer.name} initials={producer.initials} input={producer.trust} avatar={discoveryAvatars[producer.id] ?? producer.offers[0]?.photo} source={own ? "Your sandbox activity" : "Illustrative transaction history"} />
-        <div className="min-w-0"><p className="text-xs text-muted-foreground">{category?.label} · MCC {category?.mcc}</p><p className="mt-1 text-sm">{producer.description}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{producer.distance}{own ? "" : " · Demo listing"}</p></div>
+        <TrustRing name={producer.name} initials={producer.initials} input={producer.trust} avatar={discoveryAvatars[producer.id] ?? producer.photo ?? producer.offers[0]?.photo} source={own ? "Your sandbox activity" : producer.kind === "member" ? "No activity yet · bureau seed" : "Illustrative transaction history"} />
+        <div className="min-w-0"><p className="text-xs text-muted-foreground">{category?.label} · MCC {category?.mcc}</p><p className="mt-1 text-sm">{producer.description}</p><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{producer.distance}{producer.kind === "demo" ? " · Demo listing" : ""}</p></div>
       </section>
+      {producer.video && <video src={producer.video} className="mt-4 aspect-square w-full rounded-xl object-cover" autoPlay muted loop playsInline aria-label={`${producer.name} storefront video (AI-generated)`} />}
+      {!producer.video && producer.photo && <img src={producer.photo} alt={`${producer.name} storefront`} className="mt-4 aspect-square w-full rounded-xl object-cover" />}
       <LazyMap className="mt-4 h-40" center={producer.position} zoom={15} markers={[{ id: producer.id, position: producer.position, label: producer.name, tone: "primary" }]} />
       <h2 className="mb-2 mt-5 text-sm font-semibold">Offers</h2>
       <div className="flex flex-col gap-2">

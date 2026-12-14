@@ -8,14 +8,14 @@ import { pricingError, type OfferPricing } from "./offer-pricing";
 /** Browser-only sandbox data. One typed store so Lovable Cloud can replace it later. */
 export type IdStatus = "none" | "pending" | "verified";
 export interface SandboxUser { name: string; email: string; avatar?: string | undefined; home?: LatLng | undefined; idStatus: IdStatus; idFileName?: string | undefined; onboarded: boolean }
-export interface Storefront { name: string; category: CategoryId; position: LatLng; description: string }
-export interface Offer extends OfferPricing { id: string; title: string; photo?: string | undefined; description: string; fulfilment: Fulfilment; schedule: string; paused: boolean; createdAt: number }
+export interface Storefront { name: string; category: CategoryId; position: LatLng; description: string; cover?: string | undefined; video?: string | undefined }
+export interface Offer extends OfferPricing { id: string; title: string; photo?: string | undefined; video?: string | undefined; description: string; fulfilment: Fulfilment; schedule: string; paused: boolean; createdAt: number }
 export interface Thread { id: string; producerId: string; producerName: string; createdAt: number }
 export interface ChatMessage { id: string; threadId: string; from: "me" | "them" | "system"; at: number; text?: string | undefined; location?: { position: LatLng; label: string } | undefined; commitmentId?: string | undefined }
 export interface SandboxState { user: SandboxUser | null; storefront: Storefront | null; offers: Offer[]; threads: Thread[]; messages: ChatMessage[]; commitments: Commitment[]; wallet: Wallet; likes: string[]; walletBalanceVersion?: number; storefrontPurgeVersion?: number }
 
 export const STORE_KEY = "qpi.sandbox.v1";
-const empty = (): SandboxState => ({ user: null, storefront: null, offers: [], threads: [], messages: [], commitments: [], wallet: emptyWallet(), likes: [], walletBalanceVersion: 1, storefrontPurgeVersion: 1 });
+export const empty = (): SandboxState => ({ user: null, storefront: null, offers: [], threads: [], messages: [], commitments: [], wallet: emptyWallet(), likes: [], walletBalanceVersion: 1, storefrontPurgeVersion: 1 });
 const SERVER_SNAPSHOT = empty();
 let state: SandboxState | null = null;
 const listeners = new Set<() => void>();
@@ -48,11 +48,13 @@ function setState(update: (s: SandboxState) => SandboxState) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { throw new Error("Device storage is full — try a smaller photo."); }
   listeners.forEach(l => l());
 }
-const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
+export const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 export const useSandbox = () => useSyncExternalStore(subscribe, getState, () => SERVER_SNAPSHOT);
 
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
+/** Replaces everything with data loaded from Lovable Cloud. */
+export function replaceState(next: SandboxState) { state = { ...next, walletBalanceVersion: 1, storefrontPurgeVersion: 1 }; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* cache only */ } listeners.forEach(l => l()); }
 export function clearSandbox() { state = null; localStorage.removeItem(STORE_KEY); state = empty(); listeners.forEach(l => l()); }
 export function createUser(name: string, email: string) {
   setState(s => ({ ...s, user: s.user && s.user.email === email ? { ...s.user, name } : { name, email, idStatus: "none", onboarded: false } }));

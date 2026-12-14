@@ -63,7 +63,7 @@ function Profile() {
         <Card className="flex items-center gap-2 py-3 text-sm"><Mail className="h-4 w-4 text-primary" />{user?.email}<span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"><BadgeCheck className="h-3.5 w-3.5" />Sandbox</span></Card>
         <IdUpload />
       </div>
-      <Button variant="outline" onClick={() => { signOut(); navigate({ to: "/" }); }} className="mt-6 h-12 w-full rounded-xl font-medium">Log out & clear sandbox data</Button>
+      <Button variant="outline" onClick={() => { void signOut().then(() => navigate({ to: "/", replace: true })); }} className="mt-6 h-12 w-full rounded-xl font-medium">Log out</Button>
     </AppShell>
   );
 }

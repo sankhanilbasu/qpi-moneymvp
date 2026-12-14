@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Compass, MessageCircle, PlusSquare, User, Moon, Sun, Download, ArrowLeft } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { isSignedIn, useTheme } from "@/lib/app-state";
-import { getState } from "@/lib/sandbox-store";
+import { useTheme } from "@/lib/app-state";
+import { useSandbox } from "@/lib/sandbox-store";
+import { useCloudStatus } from "@/lib/cloud-sync";
 import { InstallApp } from "@/components/InstallApp";
 import logo from "@/assets/qpi-logo.png";
 
@@ -16,10 +17,13 @@ const tabs = [
 export function AppShell({ title, children, spatial = false, back, actions }: { title: string; children: ReactNode; spatial?: boolean; back?: (() => void) | undefined; actions?: ReactNode }) {
   const { dark, toggle } = useTheme();
   const navigate = useNavigate();
+  const { ready, userId } = useCloudStatus();
+  const onboarded = useSandbox().user?.onboarded ?? false;
   useEffect(() => {
-    if (!isSignedIn()) navigate({ to: "/" });
-    else if (!getState().user?.onboarded) navigate({ to: "/onboarding" });
-  }, [navigate]);
+    if (!ready) return;
+    if (!userId) navigate({ to: "/" });
+    else if (!onboarded) navigate({ to: "/onboarding" });
+  }, [ready, userId, onboarded, navigate]);
 
   return (
     <div className="min-h-screen bg-muted">

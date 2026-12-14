@@ -17,13 +17,15 @@ export const categories = [
   { id: "florist", label: "Florist", mcc: "5992" },
 ] as const;
 export type CategoryId = typeof categories[number]["id"];
-export interface ProducerOffer extends OfferPricing { id: string; name: string; detail: string; fulfilment: Fulfilment; photo?: string | undefined }
+export interface ProducerOffer extends OfferPricing { id: string; name: string; detail: string; fulfilment: Fulfilment; photo?: string | undefined; video?: string | undefined }
 export interface DiscoveryProducer {
   id: string; name: string; initials: string; category: CategoryId;
   position: LatLng; distance: string; trust: TrustInput;
   description: string; offers: ProducerOffer[];
   /** Demo listings carry illustrative Trust histories; "me" uses sandbox activity. */
-  kind: "demo" | "own";
+  kind: "demo" | "own" | "member";
+  /** Uploaded storefront photo and optional AI animation (user storefronts only). */
+  photo?: string | undefined; video?: string | undefined;
 }
 export const formatPrice = (value: number) => `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 export const SANDBOX_CENTER: LatLng = [19.06, 72.836];

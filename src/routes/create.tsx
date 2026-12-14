@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell, Card } from "@/components/AppShell";
@@ -13,7 +13,8 @@ import { Switch } from "@/components/ui/switch";
 import { pricingError, type OfferPricing } from "@/lib/offer-pricing";
 import type { Fulfilment } from "@/lib/commitments";
 import { categories, formatPrice, SANDBOX_CENTER, type CategoryId } from "@/lib/discovery";
-import { fileToDataUrl } from "@/lib/images";
+import { uploadPhoto } from "@/lib/media";
+import { AnimateWithAi } from "@/components/AnimateWithAi";
 import { getState, newId, saveOffer, saveStorefront } from "@/lib/sandbox-store";
 
 export const Route = createFileRoute("/create")({
@@ -37,34 +38,37 @@ function Create() {
   const { edit } = Route.useSearch();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [shop, setShop] = useState({ name: "", category: "kitchen" as CategoryId, description: "" });
+  const [shop, setShop] = useState({ name: "", category: "kitchen" as CategoryId, description: "", cover: undefined as string | undefined, video: undefined as string | undefined });
+  const [uploading, setUploading] = useState(false);
   const [location, setLocation] = useState<PickedLocation | null>(null);
-  const [offer, setOffer] = useState({ title: "", price: 200, description: "", photo: undefined as string | undefined });
+  const [offer, setOffer] = useState({ title: "", price: 200, description: "", photo: undefined as string | undefined, video: undefined as string | undefined });
   const [wholesaleEnabled, setWholesaleEnabled] = useState(false);
   const [wholesalePrice, setWholesalePrice] = useState("");
   const [minUnits, setMinUnits] = useState("");
   const [terms, setTerms] = useState({ fulfilment: "pickup" as Fulfilment, schedule: "Weekdays 9am–5pm" });
   useEffect(() => {
     const s = getState();
-    if (s.storefront) { setShop({ name: s.storefront.name, category: s.storefront.category, description: s.storefront.description }); setLocation({ position: s.storefront.position, label: "Saved storefront location" }); }
+    if (s.storefront) { setShop({ name: s.storefront.name, category: s.storefront.category, description: s.storefront.description, cover: s.storefront.cover, video: s.storefront.video }); setLocation({ position: s.storefront.position, label: "Saved storefront location" }); }
     else if (s.user?.home) setLocation({ position: s.user.home, label: "Your home location" });
     const existing = edit ? s.offers.find(o => o.id === edit) : undefined;
     setWholesaleEnabled(!!existing?.wholesale);
     setWholesalePrice(existing?.wholesale ? String(existing.wholesale.price) : "");
     setMinUnits(existing?.wholesale ? String(existing.wholesale.minUnits) : "");
-    if (existing) { setOffer({ title: existing.title, price: existing.price, description: existing.description, photo: existing.photo }); setTerms({ fulfilment: existing.fulfilment, schedule: existing.schedule }); if (s.storefront) setStep(1); }
+    if (existing) { setOffer({ title: existing.title, price: existing.price, description: existing.description, photo: existing.photo, video: existing.video }); setTerms({ fulfilment: existing.fulfilment, schedule: existing.schedule }); if (s.storefront) setStep(1); }
   }, [edit]);
 
   const pricing: OfferPricing = { price: offer.price, wholesale: wholesaleEnabled ? { price: Number(wholesalePrice), minUnits: Number(minUnits) } : undefined };
   const priceError = pricingError(pricing);
   const valid = [shop.name.trim() && shop.description.trim() && location, offer.title.trim() && !priceError, terms.schedule.trim(), true];
-  async function photo(file: File) { try { const p = await fileToDataUrl(file, 480); setOffer(o => ({ ...o, photo: p })); } catch (e) { toast.error((e as Error).message); } }
+  async function upload(file: File, apply: (url: string) => void) { setUploading(true); try { apply(await uploadPhoto(file)); } catch (e) { toast.error((e as Error).message); } finally { setUploading(false); } }
+  const setShopVideo = useCallback((video: string | undefined) => setShop(s => ({ ...s, video })), []);
+  const setOfferVideo = useCallback((video: string | undefined) => setOffer(o => ({ ...o, video })), []);
   function publish() {
     if (!location || !valid[0] || !valid[1] || !valid[2]) return;
     try {
-      saveStorefront({ ...shop, name: shop.name.trim(), position: location.position });
+      saveStorefront({ name: shop.name.trim(), category: shop.category, description: shop.description, position: location.position, cover: shop.cover, video: shop.cover ? shop.video : undefined });
       const existing = edit ? getState().offers.find(o => o.id === edit) : undefined;
-      saveOffer({ id: existing?.id ?? newId("o"), title: offer.title.trim(), ...pricing, photo: offer.photo, description: offer.description.trim(), fulfilment: terms.fulfilment, schedule: terms.schedule.trim(), paused: existing?.paused ?? false, createdAt: existing?.createdAt ?? Date.now() });
+      saveOffer({ id: existing?.id ?? newId("o"), title: offer.title.trim(), ...pricing, photo: offer.photo, video: offer.photo ? offer.video : undefined, description: offer.description.trim(), fulfilment: terms.fulfilment, schedule: terms.schedule.trim(), paused: existing?.paused ?? false, createdAt: existing?.createdAt ?? Date.now() });
       toast.success(existing ? "Offer updated" : "Offer published to Discover");
       navigate({ to: "/offer/$id", params: { id: "me" } });
     } catch (e) { toast.error((e as Error).message); }
@@ -81,6 +85,12 @@ function Create() {
           <Label>Category</Label>
           <div className="flex flex-wrap gap-2">{categories.map(c => <Button key={c.id} type="button" size="sm" variant={shop.category === c.id ? "default" : "outline"} onClick={() => setShop({ ...shop, category: c.id })}><CategoryIcon category={c.id} />{c.label}</Button>)}</div>
           <div className="flex flex-col gap-1.5"><Label htmlFor="desc">Description</Label><Textarea id="desc" rows={3} value={shop.description} onChange={e => setShop({ ...shop, description: e.target.value })} placeholder="What do you offer?" /></div>
+          <Label>Storefront photo</Label>
+          <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
+            {shop.cover ? <img src={shop.cover} alt="Storefront" className="h-16 w-16 rounded-lg object-cover" /> : <ImagePlus className="h-6 w-6" />}{uploading ? "Uploading…" : shop.cover ? "Change photo" : "Add a storefront photo"}
+            <input type="file" accept="image/*" className="sr-only" aria-label="Storefront photo" disabled={uploading} onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f, url => setShop(s => ({ ...s, cover: url, video: undefined }))); }} />
+          </label>
+          <AnimateWithAi photo={shop.cover} video={shop.video} onVideo={setShopVideo} />
           <Label>Location</Label><LocationPicker value={location} onChange={setLocation} center={SANDBOX_CENTER} label="Storefront location" />
         </>}
         {step === 1 && <>
@@ -93,9 +103,10 @@ function Create() {
           </div>}
           {priceError && <p role="alert" className="text-xs text-destructive">{priceError}</p>}
           <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">
-            {offer.photo ? <img src={offer.photo} alt="Offer" className="h-16 w-16 rounded-lg object-cover" /> : <ImagePlus className="h-6 w-6" />}{offer.photo ? "Change photo" : "Add a photo"}
-            <input type="file" accept="image/*" className="sr-only" aria-label="Offer photo" onChange={e => { const f = e.target.files?.[0]; if (f) void photo(f); }} />
+            {offer.photo ? <img src={offer.photo} alt="Offer" className="h-16 w-16 rounded-lg object-cover" /> : <ImagePlus className="h-6 w-6" />}{uploading ? "Uploading…" : offer.photo ? "Change photo" : "Add a photo"}
+            <input type="file" accept="image/*" className="sr-only" aria-label="Offer photo" disabled={uploading} onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f, url => setOffer(o => ({ ...o, photo: url, video: undefined }))); }} />
           </label>
+          <AnimateWithAi photo={offer.photo} video={offer.video} onVideo={setOfferVideo} />
           <div className="flex flex-col gap-1.5"><Label htmlFor="odesc">Description</Label><Textarea id="odesc" rows={3} value={offer.description} onChange={e => setOffer({ ...offer, description: e.target.value })} /></div>
         </>}
         {step === 2 && <>

@@ -16,7 +16,8 @@ export const FeedPost = forwardRef<HTMLElement, { producer: DiscoveryProducer; l
   const own = producer.kind === "own";
   const { live, viewers } = liveStatus(producer.id, Date.now());
   const avatar = discoveryAvatars[producer.id];
-  const photos = [...producer.offers.map(o => o.photo).filter((p): p is string => !!p), ...(avatar ? [avatar] : [])];
+  const video = producer.video ?? discoveryVideos[producer.id];
+  const photos = [...(producer.photo ? [producer.photo] : []), ...producer.offers.map(o => o.photo).filter((p): p is string => !!p), ...(avatar ? [avatar] : [])];
   function message() { navigate({ to: "/chat/$id", params: { id: openThread(producer.id, producer.name) } }); }
   return (
     <article ref={ref} aria-label={`${producer.name} post`} className={`border-b border-border pb-4 ${selected ? "bg-accent/40" : ""}`}>
@@ -24,16 +25,16 @@ export const FeedPost = forwardRef<HTMLElement, { producer: DiscoveryProducer; l
         <div className="w-20 shrink-0"><TrustRing name={producer.name} initials={producer.initials} input={producer.trust} avatar={avatar ?? photos[0]} /></div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{producer.name}</p>
-          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{own ? "Your storefront" : `${category?.label} · ${producer.distance}`}</p>
+          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{own ? "Your storefront" : producer.kind === "member" ? `${category?.label} · Member` : `${category?.label} · ${producer.distance}`}</p>
         </div>
         {live && <span className="flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold"><span className="live-dot" />Live</span>}
       </header>
       <div className="relative bg-muted">
-        {discoveryVideos[producer.id] ? <video src={discoveryVideos[producer.id]} poster={avatar} className="aspect-square w-full object-cover" autoPlay muted loop playsInline preload="metadata" aria-label={`${producer.name} storefront video (AI-generated)`} />
+        {video ? <video src={video} poster={avatar ?? producer.photo} className="aspect-square w-full object-cover" autoPlay muted loop playsInline preload="metadata" aria-label={`${producer.name} storefront video (AI-generated)`} />
           : photos.length ? <div className="feed-photos">{photos.map((src, i) => <img key={i} src={src} alt={`${producer.name} photo ${i + 1}`} loading="lazy" />)}</div>
           : <div className="grid aspect-square place-items-center text-4xl font-semibold text-muted-foreground">{producer.initials}</div>}
         {live && <div className="absolute left-3 top-3 rounded-full bg-background/85 px-2.5 py-1 text-[11px] font-medium backdrop-blur"><Eye className="mr-1 inline h-3 w-3" />Live view · {viewers} watching · Open now <span className="text-muted-foreground">(demo)</span></div>}
-        {!discoveryVideos[producer.id] && photos.length > 1 && <div className="absolute right-3 top-3 rounded-full bg-background/85 px-2 py-0.5 text-[11px]">{photos.length} photos</div>}
+        {!video && photos.length > 1 && <div className="absolute right-3 top-3 rounded-full bg-background/85 px-2 py-0.5 text-[11px]">{photos.length} photos</div>}
       </div>
       <div className="flex items-center gap-1 px-2 pt-2">
         <Button variant="ghost" size="icon" aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} onClick={() => toggleLike(producer.id)}><Heart className={liked ? "fill-primary text-primary" : ""} /></Button>

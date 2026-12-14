@@ -1,23 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { isSignedIn, signIn, signOut } from "@/lib/app-state";
+import { describe, expect, it } from "vitest";
+import { allProducers, type MemberStorefront } from "@/lib/marketplace";
+import { empty } from "@/lib/sandbox-store";
 
-describe("Unified demo account", () => {
-  beforeEach(() => localStorage.clear());
-  it("enters the app without selecting a role", () => {
-    expect(isSignedIn()).toBe(false);
-    signIn();
-    expect(isSignedIn()).toBe(true);
-    expect(localStorage.getItem("qpi.role")).toBeNull();
+const member = (owner_id: string): MemberStorefront => ({ id: `s-${owner_id}`, owner_id, name: "Juhu Bakes", category: "kitchen", lat: 19.1, lng: 72.83, description: "Bakes", cover_url: null, video_url: null, offers: [{ id: "o1", name: "Cake", price: 500, detail: "", fulfilment: "pickup" }] });
+
+describe("Discover shows every account's storefront", () => {
+  it("lists other members' storefronts with no role check", () => {
+    const list = allProducers(empty(), Date.now(), [member("other")], "me-user");
+    expect(list.some(p => p.kind === "member" && p.name === "Juhu Bakes")).toBe(true);
   });
-  it.each(["consumer", "producer"])("preserves legacy %s access with no role distinction", legacy => {
-    localStorage.setItem("qpi.role", legacy);
-    expect(isSignedIn()).toBe(true);
-    signIn();
-    expect(localStorage.getItem("qpi.role")).toBeNull();
-    expect(localStorage.getItem("qpi.session")).toBe("active");
-  });
-  it("signs out both current and legacy demo sessions", () => {
-    signIn(); localStorage.setItem("qpi.role", "producer"); signOut();
-    expect(isSignedIn()).toBe(false);
+  it("does not list your own storefront twice", () => {
+    const list = allProducers(empty(), Date.now(), [member("me-user")], "me-user");
+    expect(list.some(p => p.kind === "member")).toBe(false);
   });
 });

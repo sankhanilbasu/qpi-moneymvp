@@ -16,8 +16,11 @@
 - Keep illustrative Trust histories separate from scoring logic until real transactions are connected; demo records must never imply verification.
 - Keep Leaflet imports isolated in a lazy-loaded map rendered behind ClientOnly; browser-only mapping must not enter SSR evaluation.
 - Use one filtered producer collection and selected ID for stories, map pins, and offer summaries so discovery stays synchronized.
-- Mock login stores only a unified session flag, accepting legacy role flags for compatibility; storefront access must not depend on an account role.
-- All sandbox data (user, storefront, offers, chat, commitments, wallet) lives in one typed localStorage store (`src/lib/sandbox-store.ts`) so a Cloud backend can replace it in one place.
+- Sign-in is email/password accounts with no roles; storefront access must not depend on an account role.
+- Screens read one typed store (`src/lib/sandbox-store.ts`); `src/lib/cloud-sync.ts` alone hydrates it from Lovable Cloud on sign-in and writes changes back, so screens never call the database for the user's own data.
+- Profiles, storefronts and offers are real tables (storefronts/live offers publicly readable); chats, commitments, wallet and likes sit in one owner-only `user_activity` JSON row because counterparts are still simulated.
+- Media lives in the private `media` bucket under `<userId>/` with long-lived signed links, because workspace policy blocks public buckets.
+- "Animate with AI" is image-to-video with google/gemini-omni-1.2-flash: start and poll via `animate.functions.ts`, one job tracked in `video_jobs`, finished clip copied to storage since gateway copies expire.
 - Keep retail/wholesale validation and quantity selection in the pure browser-safe offer-pricing module; retain the existing price field for retail so legacy offers work unchanged.
 - Commitment transitions and escrow effects are pure (`commitments.ts`, `escrow.ts`) and applied together atomically by the store; never mutate wallet or status separately.
 - Personal Trust inputs derive only from commitment history via `activity-trust.ts`; no activity means the bureau seed alone.

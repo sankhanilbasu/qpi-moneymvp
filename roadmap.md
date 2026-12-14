@@ -23,3 +23,8 @@
 - [x] Mocked wallet with escrow holds, releases, refunds and top-ups.
 - [x] Trust score from sandbox activity, with disputes and redemption.
 - [x] Rule tests and end-to-end check.
+# Cloud + AI video
+- [x] Lovable Cloud tables, email accounts, sync of the app's data.
+- [x] Storefront photo and one offer photo, uploaded to storage.
+- [x] "Animate with AI" 5-second video from a photo; shown on Discover and offer pages.
+- [ ] End-to-end check of signed-in flows (needs a real confirmed account).
