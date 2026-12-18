@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Sparkles, Trash2 } from "lucide-react";
+import { Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { checkAnimation, startAnimation } from "@/lib/animate.functions";
-import { mediaPath } from "@/lib/media";
+import { mediaPath, uploadVideo } from "@/lib/media";
 
 /** "Animate with AI": turns one uploaded photo into a 5-second clip. */
-export function AnimateWithAi({ photo, video, description, onVideo }: { photo: string | undefined; video: string | undefined; description: string | undefined; onVideo: (url: string | undefined) => void }) {
+export function AnimateWithAi({ photo, video, description, onVideo, allowUpload = false }: { photo: string | undefined; video: string | undefined; description: string | undefined; onVideo: (url: string | undefined) => void; allowUpload?: boolean }) {
   const start = useServerFn(startAnimation);
   const check = useServerFn(checkAnimation);
   const [jobId, setJobId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [starting, setStarting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const live = useRef(true);
   useEffect(() => () => { live.current = false; }, []);
   useEffect(() => {
@@ -43,14 +45,26 @@ export function AnimateWithAi({ photo, video, description, onVideo }: { photo: s
     } catch { toast.error("Couldn't start the animation. Please try again."); }
     finally { setStarting(false); }
   }
-  if (!photo) return null;
+  async function upload(file: File) {
+    setUploading(true);
+    try { onVideo(await uploadVideo(file)); toast.success("Your video is ready"); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Video upload failed. Please try again."); }
+    finally { setUploading(false); }
+  }
+  if (!photo && !allowUpload) return null;
   return (
     <div className="flex flex-col gap-2">
-      {video && <div className="relative overflow-hidden rounded-lg"><video src={video} className="aspect-square w-full object-cover" autoPlay muted loop playsInline aria-label="AI animated video" />
+      {video && <div className="relative overflow-hidden rounded-lg"><video src={video} poster={photo} className="aspect-square w-full object-cover" controls={allowUpload} preload={allowUpload ? "none" : "auto"} autoPlay={!allowUpload} muted={!allowUpload} loop={!allowUpload} playsInline aria-label={allowUpload ? "Storefront video" : "AI animated video"} />
         <Button type="button" size="sm" variant="secondary" className="absolute right-2 top-2" onClick={() => onVideo(undefined)}><Trash2 />Remove video</Button></div>}
-      <Button type="button" variant="outline" disabled={!path || starting || !!jobId} onClick={() => void animate()}>
+      <Button type="button" variant="outline" disabled={!path || starting || !!jobId || uploading} onClick={() => void animate()}>
         <Sparkles />{jobId ? `Animating… ${Math.round(progress)}%` : starting ? "Starting…" : video ? "Animate again with AI" : "Animate with AI"}
       </Button>
+      {allowUpload && <>
+        <p className="text-xs text-muted-foreground">Animate your photo with AI, or upload a video you already have.</p>
+        <input ref={picker} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" className="sr-only" aria-label="Upload storefront video" disabled={uploading || starting || !!jobId} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); }} />
+        <Button type="button" variant="outline" disabled={uploading || starting || !!jobId} onClick={() => picker.current?.click()}><Upload />{uploading ? "Uploading video…" : video ? "Change your video" : "Upload your own video"}</Button>
+        <p className="text-xs text-muted-foreground">MP4, WebM or MOV · up to 20 MB. No photo needed for your own video.</p>
+      </>}
       {jobId && <p className="text-xs text-muted-foreground">This takes about 1–2 minutes. Keep this page open.</p>}
     </div>
   );

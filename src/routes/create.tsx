@@ -66,7 +66,7 @@ function Create() {
   function publish() {
     if (!location || !valid[0] || !valid[1] || !valid[2]) return;
     try {
-      saveStorefront({ name: shop.name.trim(), category: shop.category, description: shop.description, position: location.position, cover: shop.cover, video: shop.cover ? shop.video : undefined });
+      saveStorefront({ name: shop.name.trim(), category: shop.category, description: shop.description, position: location.position, cover: shop.cover, video: shop.video });
       const existing = edit ? getState().offers.find(o => o.id === edit) : undefined;
       saveOffer({ id: existing?.id ?? newId("o"), title: offer.title.trim(), ...pricing, photo: offer.photo, video: offer.photo ? offer.video : undefined, description: offer.description.trim(), fulfilment: terms.fulfilment, schedule: terms.schedule.trim(), paused: existing?.paused ?? false, createdAt: existing?.createdAt ?? Date.now() });
       toast.success(existing ? "Offer updated" : "Offer published to Discover");
@@ -90,7 +90,7 @@ function Create() {
             {shop.cover ? <img src={shop.cover} alt="Storefront" className="h-16 w-16 rounded-lg object-cover" /> : <ImagePlus className="h-6 w-6" />}{uploading ? "Uploading…" : shop.cover ? "Change photo" : "Add a storefront photo"}
             <input type="file" accept="image/*" className="sr-only" aria-label="Storefront photo" disabled={uploading} onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f, url => setShop(s => ({ ...s, cover: url, video: undefined }))); }} />
           </label>
-          <AnimateWithAi photo={shop.cover} video={shop.video} description={shop.description} onVideo={setShopVideo} />
+          <AnimateWithAi photo={shop.cover} video={shop.video} description={shop.description} onVideo={setShopVideo} allowUpload />
           <Label>Location</Label><LocationPicker value={location} onChange={setLocation} center={SANDBOX_CENTER} label="Storefront location" />
         </>}
         {step === 1 && <>

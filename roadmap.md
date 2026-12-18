@@ -32,3 +32,6 @@
 # Profile photo editing
 - [x] Add a photo-edit section directly below the Profile Trust ring, using existing photo uploads.
 - [x] Add delete profile photo and verify add/change/delete controls without modifying the owner's account; browser saves simulated and all 80 tests pass.
+
+# Storefront video choice
+- [x] Add upload-your-own-video alongside AI animation below the storefront photo; real upload, playback, removal and invalid-file recovery verified without publishing or changing the owner's storefront.
