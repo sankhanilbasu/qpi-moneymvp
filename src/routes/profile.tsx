@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, Mail, Pause, Pencil, Play, Store, Trash2, Wallet } from "lucide-react";
+import { BadgeCheck, Camera, Mail, Pause, Pencil, Play, Store, Trash2, Wallet } from "lucide-react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { AppShell, Card } from "@/components/AppShell";
 import { IdUpload } from "@/components/IdUpload";
 import { TrustRing } from "@/components/TrustRing";
@@ -9,7 +11,8 @@ import { signOut } from "@/lib/app-state";
 import { categories, formatPrice, initialsOf } from "@/lib/discovery";
 import { heldTotal } from "@/lib/escrow";
 import { useMyTrust } from "@/lib/marketplace";
-import { deleteOffer, saveOffer, useSandbox } from "@/lib/sandbox-store";
+import { deleteOffer, saveOffer, updateUser, useSandbox } from "@/lib/sandbox-store";
+import { uploadPhoto } from "@/lib/media";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -30,6 +33,19 @@ function Profile() {
   const { user, storefront, offers, wallet, commitments } = useSandbox();
   const trust = useMyTrust();
   const name = user?.name ?? "Guest";
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  async function pickPhoto(file: File) {
+    setUploadingPhoto(true);
+    try {
+      updateUser({ avatar: await uploadPhoto(file, 512) });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Photo upload failed. Please try again.");
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
   return (
     <AppShell title="Profile">
       <section className="flex flex-col items-center gap-1 py-4">
@@ -37,6 +53,26 @@ function Profile() {
         <p className="mt-1 font-semibold">{name}</p>
         <span className="text-xs text-muted-foreground">{commitments.filter(c => c.status === "completed").length} completed · {trust.completedTransactions ? "Built from your activity" : "Starting from the bureau seed"}</span>
       </section>
+      <Card className="mb-4 flex flex-col items-start gap-3">
+        <div>
+          <h2 className="text-sm font-semibold">Profile photo</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{user?.avatar ? "You can change your photo anytime." : "Skipped your photo during sign-up? Add it here anytime."}</p>
+        </div>
+        <input ref={photoInput} type="file" accept="image/*" className="sr-only" aria-label="Profile photo" disabled={uploadingPhoto || !user} onChange={event => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void pickPhoto(file);
+        }} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" disabled={uploadingPhoto || !user} onClick={() => photoInput.current?.click()}>
+            <Camera className="h-4 w-4" />{uploadingPhoto ? "Uploading photo…" : user?.avatar ? "Change profile photo" : "Add profile photo"}
+          </Button>
+          {user?.avatar && <Button type="button" variant="ghost" size="sm" className="text-destructive" disabled={uploadingPhoto} onClick={() => {
+            if (confirm("Delete your profile photo?")) updateUser({ avatar: undefined });
+          }}><Trash2 className="h-4 w-4" />Delete profile photo</Button>}
+        </div>
+        {uploadingPhoto && <p role="status" className="text-xs text-muted-foreground">Uploading your profile photo…</p>}
+      </Card>
       <Link to="/wallet"><Card className="bg-gradient-copper text-primary-foreground">
         <div className="flex items-center gap-2 text-sm opacity-90"><Wallet className="h-4 w-4" /> Wallet · Sandbox</div>
         <p className="mt-2 text-3xl font-semibold tabular-nums">{formatPrice(wallet.balance)}</p>

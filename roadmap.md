@@ -28,3 +28,7 @@
 - [x] Storefront photo and one offer photo, uploaded to storage.
 - [x] "Animate with AI" 5-second video from a photo; shown on Discover and offer pages.
 - [ ] End-to-end check of signed-in flows (needs a real confirmed account).
+
+# Profile photo editing
+- [x] Add a photo-edit section directly below the Profile Trust ring, using existing photo uploads.
+- [x] Add delete profile photo and verify add/change/delete controls without modifying the owner's account; browser saves simulated and all 80 tests pass.
