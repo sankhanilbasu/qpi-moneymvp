@@ -90,7 +90,7 @@ function Create() {
             {shop.cover ? <img src={shop.cover} alt="Storefront" className="h-16 w-16 rounded-lg object-cover" /> : <ImagePlus className="h-6 w-6" />}{uploading ? "Uploading…" : shop.cover ? "Change photo" : "Add a storefront photo"}
             <input type="file" accept="image/*" className="sr-only" aria-label="Storefront photo" disabled={uploading} onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f, url => setShop(s => ({ ...s, cover: url, video: undefined }))); }} />
           </label>
-          <AnimateWithAi photo={shop.cover} video={shop.video} onVideo={setShopVideo} />
+          <AnimateWithAi photo={shop.cover} video={shop.video} description={shop.description} onVideo={setShopVideo} />
           <Label>Location</Label><LocationPicker value={location} onChange={setLocation} center={SANDBOX_CENTER} label="Storefront location" />
         </>}
         {step === 1 && <>
@@ -106,7 +106,7 @@ function Create() {
             {offer.photo ? <img src={offer.photo} alt="Offer" className="h-16 w-16 rounded-lg object-cover" /> : <ImagePlus className="h-6 w-6" />}{uploading ? "Uploading…" : offer.photo ? "Change photo" : "Add a photo"}
             <input type="file" accept="image/*" className="sr-only" aria-label="Offer photo" disabled={uploading} onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f, url => setOffer(o => ({ ...o, photo: url, video: undefined }))); }} />
           </label>
-          <AnimateWithAi photo={offer.photo} video={offer.video} onVideo={setOfferVideo} />
+          <AnimateWithAi photo={offer.photo} video={offer.video} description={offer.description} onVideo={setOfferVideo} />
           <div className="flex flex-col gap-1.5"><Label htmlFor="odesc">Description</Label><Textarea id="odesc" rows={3} value={offer.description} onChange={e => setOffer({ ...offer, description: e.target.value })} /></div>
         </>}
         {step === 2 && <>

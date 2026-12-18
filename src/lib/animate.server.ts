@@ -6,6 +6,12 @@ type Db = SupabaseClient<Database>;
 const TEN_YEARS = 60 * 60 * 24 * 365 * 10;
 const PROMPT = "Animate this storefront or product photo into a smooth, realistic 5-second clip. Keep the subject, colours and framing faithful to the photo; add gentle natural motion and a slow cinematic camera push-in. No text, logos or new people.";
 
+function animationPrompt(description: string | undefined): string {
+  const direction = description?.trim();
+  if (!direction) return PROMPT;
+  return `Animate this photo into a smooth, realistic 5-second clip. Use this storefront or offer description as the creative direction for the scene and motion:\n\n${direction}\n\nKeep the original subject, architecture, proportions and colours consistent. Do not add captions, watermarks or logos.`;
+}
+
 function toBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let bin = "";
@@ -13,14 +19,14 @@ function toBase64(buf: ArrayBuffer): string {
   return btoa(bin);
 }
 
-export async function startJob(db: Db, userId: string, path: string) {
+export async function startJob(db: Db, userId: string, path: string, description: string | undefined) {
   if (!path.startsWith(`${userId}/`)) throw new Error("You can only animate your own photos.");
   const { data: file, error } = await db.storage.from("media").download(path);
   if (error || !file) throw new Error("That photo could not be found.");
   try {
     const job = await generateVideo({
       model: "google/gemini-omni-1.2-flash",
-      input: [{ type: "image", data: toBase64(await file.arrayBuffer()), mime_type: file.type || "image/jpeg" }, { type: "text", text: PROMPT }],
+      input: [{ type: "image", data: toBase64(await file.arrayBuffer()), mime_type: file.type || "image/jpeg" }, { type: "text", text: animationPrompt(description) }],
       response_format: { type: "video", duration: "5s", resolution: "720p" },
     });
     const { data: row, error: insertError } = await db.from("video_jobs").insert({ user_id: userId, gateway_id: job.id }).select("id").single();

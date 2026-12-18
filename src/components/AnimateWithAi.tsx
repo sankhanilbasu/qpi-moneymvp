@@ -7,7 +7,7 @@ import { checkAnimation, startAnimation } from "@/lib/animate.functions";
 import { mediaPath } from "@/lib/media";
 
 /** "Animate with AI": turns one uploaded photo into a 5-second clip. */
-export function AnimateWithAi({ photo, video, onVideo }: { photo: string | undefined; video: string | undefined; onVideo: (url: string | undefined) => void }) {
+export function AnimateWithAi({ photo, video, description, onVideo }: { photo: string | undefined; video: string | undefined; description: string | undefined; onVideo: (url: string | undefined) => void }) {
   const start = useServerFn(startAnimation);
   const check = useServerFn(checkAnimation);
   const [jobId, setJobId] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function AnimateWithAi({ photo, video, onVideo }: { photo: string | undef
     if (!path) return;
     setStarting(true);
     try {
-      const r = await start({ data: { path } });
+      const r = await start({ data: { path, description } });
       if ("error" in r && r.error) toast.error(r.error);
       else if ("jobId" in r && r.jobId) { setProgress(0); setJobId(r.jobId); }
     } catch { toast.error("Couldn't start the animation. Please try again."); }
