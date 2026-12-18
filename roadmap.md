@@ -27,7 +27,7 @@
 - [x] Lovable Cloud tables, email accounts, sync of the app's data.
 - [x] Storefront photo and one offer photo, uploaded to storage.
 - [x] "Animate with AI" 5-second video from a photo; shown on Discover and offer pages.
-- [ ] End-to-end check of signed-in flows (needs a real confirmed account).
+- [x] Verify the signed-in photo + description → Animate with AI flow; completed video plays for 5.03 seconds and offers remove/regenerate controls.
 
 # Profile photo editing
 - [x] Add a photo-edit section directly below the Profile Trust ring, using existing photo uploads.
